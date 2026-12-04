@@ -3,13 +3,13 @@
 // USE_FIREBASE = true に変更してください。
 // false のままでも localStorage を用いて全機能が完全に動作します（GitHub Pages そのまま公開可能）。
 
-export const USE_FIREBASE = false;
+export const USE_FIREBASE = ture;
 
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyBEzr_WZU7TUXzFGOaX8Zrd7SdiTHVRoL8",
+  authDomain: "nishiki-recycle.firebaseapp.com",
+  projectId: "nishiki-recycle",
+  storageBucket: "nishiki-recycle.firebasestorage.app",
+  messagingSenderId: "451978918576",
+  appId: "1:451978918576:web:741839146de16294949975"
 };
