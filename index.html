@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ファミクエ！〜家族の冒険クエスト＆ごほうび〜</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e1b4b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="rpg-app">
+    <!-- ヘッダー（ステータスバー） -->
+    <header class="rpg-header">
+      <div class="header-left">
+        <span class="app-logo">⚔️ ファミクエ！</span>
+        <span id="current-role-badge" class="role-badge">読込中...</span>
+      </div>
+      <div class="header-right">
+        <div id="header-points-box" class="points-pill hidden">
+          <span class="coin-icon">🪙</span>
+          <span id="header-points-val">0</span>
+          <span class="pt-unit">G</span>
+        </div>
+        <button id="btn-notif" class="icon-btn hidden" title="おしらせ">
+          🔔<span id="notif-badge" class="notif-dot hidden">0</span>
+        </button>
+        <button id="btn-logout" class="rpg-btn-mini" title="ログアウト">ログアウト</button>
+      </div>
+    </header>
+
+    <!-- 通知ドロワー（親向け） -->
+    <div id="notif-drawer" class="rpg-modal hidden">
+      <div class="rpg-window modal-box">
+        <div class="modal-header">
+          <h3>🔔 ごほうび交換リクエスト通知</h3>
+          <button class="close-modal" data-close="notif-drawer">✖</button>
+        </div>
+        <div id="notif-list" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- SCR-001: ログイン・ロール選択画面 -->
+    <main id="screen-login" class="screen">
+      <div class="rpg-window title-card">
+        <div class="title-emblem">🛡️⚔️🐉</div>
+        <h1 class="pixel-title">FAMILY QUEST</h1>
+        <p class="subtitle">ぼうけんのしょ を えらんでね！</p>
+        
+        <div class="login-section">
+          <h2 class="section-label">▼ ゆうしゃ（こども）でログイン</h2>
+          <div id="child-login-buttons" class="party-grid"></div>
+        </div>
+
+        <div class="login-section">
+          <h2 class="section-label">▼ ギルドマスター（おや・管理者）</h2>
+          <div class="parent-login-box">
+            <input type="password" id="parent-pin-input" class="rpg-input" placeholder="かんりしゃPIN (初期: 1234)" maxlength="8" />
+            <button id="btn-parent-login" class="rpg-btn primary">ギルドに入る</button>
+          </div>
+          <p class="hint-text">※デモ動作モード搭載：Firebase未設定でもそのまま全機能を体験できます。</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- SCR-002: クエスト＆モンスターバトル画面（メイン） -->
+    <main id="screen-quests" class="screen hidden">
+      <!-- バトルフィールド（画面上部） -->
+      <section class="rpg-window battle-arena">
+        <div class="battle-header">
+          <span id="battle-cycle-label" class="cycle-tag">第1期 (1日〜14日)</span>
+          <span id="monster-name-label" class="monster-title">スライムキング</span>
+        </div>
+
+        <div class="battle-stage">
+          <!-- 自分のキャラ -->
+          <div class="combatant hero-side" id="hero-sprite-box">
+            <div class="sprite-avatar" id="hero-avatar">🧙‍♂️</div>
+            <div class="combatant-plate">
+              <div class="combatant-name" id="hero-name-label">ゆうしゃ</div>
+              <div class="hero-exp-info">
+                <span>Lv.<strong id="hero-level-val">1</strong></span>
+                <span id="exp-boost-badge" class="boost-badge hidden">EXP +20%UP中!</span>
+              </div>
+              <div class="hp-bar-wrap exp-bar">
+                <div id="hero-exp-fill" class="hp-bar-fill exp-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vs-spark">⚡VS⚡</div>
+
+          <!-- モンスター側 -->
+          <div class="combatant monster-side" id="monster-sprite-box">
+            <div class="sprite-avatar monster-anim" id="monster-avatar">👾</div>
+            <div class="combatant-plate" id="monster-hp-container">
+              <div class="combatant-name" id="monster-sub-label">モンスターHP</div>
+              <!-- 数値非表示のHPバーのみ -->
+              <div class="hp-bar-wrap" title="モンスター体力ゲージ">
+                <div id="monster-hp-fill" class="hp-bar-fill monster-hp" style="width: 100%;"></div>
+              </div>
+            </div>
+            <div id="monster-defeated-banner" class="defeated-banner hidden">
+              ✨ とうばつ完了！ ✨<br><small>つぎの出現までEXPアップ中</small>
+            </div>
+          </div>
+        </div>
+        <div id="battle-log-ticker" class="battle-log">クエストをクリアして モンスターに ダメージをあたえよう！</div>
+      </section>
+
+      <!-- 日付切替（当日・前日のみ達成可能） -->
+      <section class="date-selector-bar">
+        <button id="btn-date-prev" class="rpg-btn-mini">◀ きのう</button>
+        <div class="current-date-display">
+          <span id="quest-target-date-text">2026-12-04 (きょう)</span>
+          <span id="quest-date-lock-badge" class="lock-pill hidden">閲覧のみ</span>
+        </div>
+        <button id="btn-date-next" class="rpg-btn-mini">きょう ▶</button>
+      </section>
+
+      <!-- クエスト一覧 -->
+      <section class="quest-list-section">
+        <div class="section-title-row">
+          <h2 class="rpg-heading">📜 本日のクエスト一覧</h2>
+          <span id="quest-progress-summary" class="summary-pill">0 / 0 達成</span>
+        </div>
+        <div id="quest-list-container" class="card-stack"></div>
+      </section>
+    </main>
+
+    <!-- SCR-003: 家族の予定表（Outlook風タイムライン） -->
+    <main id="screen-schedule" class="screen hidden">
+      <div class="rpg-window schedule-header-card">
+        <div class="schedule-nav">
+          <button id="btn-sched-prev" class="rpg-btn-mini">◀ 前日</button>
+          <h2 id="sched-date-title" class="rpg-heading">2026年12月4日(金)</h2>
+          <button id="btn-sched-next" class="rpg-btn-mini">翌日 ▶</button>
+        </div>
+        <button id="btn-open-add-event" class="rpg-btn primary small">＋ 予定をついか</button>
+      </div>
+
+      <!-- 時間未定・4件以上重複あふれエリア -->
+      <section class="rpg-window unscheduled-box">
+        <div class="unscheduled-title">📌 時間未定 ／ 重複あふれ枠（4件目〜）</div>
+        <div id="unscheduled-events-list" class="unscheduled-chips"></div>
+      </section>
+
+      <!-- Outlook風タイムライングリッド -->
+      <section class="rpg-window timeline-wrapper">
+        <div id="timeline-grid" class="timeline-grid"></div>
+      </section>
+    </main>
+
+    <!-- SCR-004: ごほうびショップ＆交換履歴 -->
+    <main id="screen-rewards" class="screen hidden">
+      <div class="rpg-window shop-banner">
+        <div class="shopkeeper">🧙‍♀️</div>
+        <div>
+          <h2 class="rpg-heading">🎁 どうぐや（ごほうび交換所）</h2>
+          <p class="shop-msg">ためたゴールド（G）と すきな ごほうびを こうかんしよう！</p>
+        </div>
+      </div>
+
+      <h3 class="rpg-sub-heading">▼ 交換できるごほうび</h3>
+      <div id="reward-shop-list" class="reward-grid"></div>
+
+      <h3 class="rpg-sub-heading">▼ こうかん履歴・ステータス</h3>
+      <div id="reward-history-list" class="card-stack"></div>
+    </main>
+
+    <!-- SCR-005: 親（管理者）コントロールパネル -->
+    <main id="screen-admin" class="screen hidden">
+      <div class="rpg-window admin-top-bar">
+        <h2 class="rpg-heading">👑 ギルドマスター管理画面</h2>
+        <div class="child-selector-row">
+          <label for="admin-child-select">対象の子：</label>
+          <select id="admin-child-select" class="rpg-select"></select>
+        </div>
+      </div>
+
+      <!-- 管理サブタブ -->
+      <div class="admin-tabs">
+        <button class="admin-tab active" data-admin-tab="tab-quests">📜 クエスト管理</button>
+        <button class="admin-tab" data-admin-tab="tab-rewards">🎁 ご褒美管理</button>
+        <button class="admin-tab" data-admin-tab="tab-exchanges">🔄 交換・差し戻し</button>
+        <button class="admin-tab" data-admin-tab="tab-points">🪙 ポイント調整</button>
+        <button class="admin-tab" data-admin-tab="tab-monster">🐉 モンスター設定</button>
+      </div>
+
+      <!-- TAB 1: 日別クエスト管理 -->
+      <section id="tab-quests" class="admin-panel">
+        <div class="rpg-window">
+          <div class="panel-row-between">
+            <h3>日別クエスト管理</h3>
+            <input type="date" id="admin-quest-date" class="rpg-input small" />
+          </div>
+          <form id="form-add-quest" class="rpg-form-grid">
+            <input type="text" id="new-quest-title" class="rpg-input" placeholder="クエスト名（例：おさらあらい）" required />
+            <input type="number" id="new-quest-points" class="rpg-input" placeholder="基本G (例: 50)" min="1" max="9999" required />
+            <input type="number" id="new-quest-exp" class="rpg-input" placeholder="EXP (例: 50)" min="1" max="9999" required />
+            <button type="submit" class="rpg-btn primary">＋ 追加</button>
+          </form>
+          <div id="admin-quest-list" class="card-stack mt-12"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ご褒美ラインナップ管理 -->
+      <section id="tab-rewards" class="admin-panel hidden">
+        <div class="rpg-window">
+          <h3>子供別ご褒美管理（追加・無効化）</h3>
+          <form id="form-add-reward" class="rpg-form-grid">
+            <input type="text" id="new-reward-title" class="rpg-input" placeholder="ご褒美名（例：ゲーム30分延長）" required />
+            <input type="number" id="new-reward-cost" class="rpg-input" placeholder="必要G (例: 200)" min="1" required />
+            <input type="text" id="new-reward-icon" class="rpg-input" placeholder="アイコン (例: 🎮)" maxlength="4" value="🎁" />
+            <button type="submit" class="rpg-btn primary">＋ 追加</button>
+          </form>
+          <div id="admin-reward-list" class="card-stack mt-12"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ご褒美交換ステータス管理・差し戻し -->
+      <section id="tab-exchanges" class="admin-panel hidden">
+        <div class="rpg-window">
+          <h3>ご褒美引き換え管理（交換済み・差し戻し）</h3>
+          <p class="hint-text">「交換済み」で引き換え完了を記録、「差し戻し」で子供にポイントを返還します。</p>
+          <div id="admin-exchange-list" class="card-stack mt-12"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ポイント増減調整 -->
+      <section id="tab-points" class="admin-panel hidden">
+        <div class="rpg-window">
+          <h3>ポイント直接調整（増減付与）</h3>
+          <form id="form-adjust-points" class="rpg-form-stack">
+            <div class="form-inline">
+              <select id="adjust-type" class="rpg-select">
+                <option value="add">＋ 付与（ふやす）</option>
+                <option value="sub">－ 減算（へらす）</option>
+              </select>
+              <input type="number" id="adjust-amount" class="rpg-input" placeholder="ポイント数" min="1" required />
+            </div>
+            <input type="text" id="adjust-reason" class="rpg-input" placeholder="理由（例：お手伝い特別ボーナス / 約束違反など）" required />
+            <button type="submit" class="rpg-btn primary">ポイントを更新する</button>
+          </form>
+          <h4 class="mt-16">調整履歴</h4>
+          <div id="admin-point-logs" class="card-stack mt-8"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: モンスター・バトル設定 -->
+      <section id="tab-monster" class="admin-panel hidden">
+        <div class="rpg-window">
+          <h3>🐉 半月サイクル・モンスター討伐設定</h3>
+          <p class="hint-text">※モンスターは毎月1日〜14日・15日〜月末で自動切替（兄妹共通／HPは個別管理）。</p>
+          <form id="form-monster-settings" class="rpg-form-stack mt-12">
+            <label>現在の出現モンスター選択（全20種対応マスタ）</label>
+            <select id="setting-monster-id" class="rpg-select"></select>
+
+            <label>討伐達成時の特別ボーナスポイント（G）</label>
+            <input type="number" id="setting-defeat-bonus-pt" class="rpg-input" min="0" max="9999" required />
+
+            <label>討伐後〜次回更新日までの経験値アップ率（%）</label>
+            <input type="number" id="setting-exp-boost-pct" class="rpg-input" min="0" max="500" required />
+
+            <button type="submit" class="rpg-btn primary">設定を保存する</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- 予定追加モーダル -->
+    <div id="modal-add-event" class="rpg-modal hidden">
+      <div class="rpg-window modal-box">
+        <div class="modal-header">
+          <h3>📅 新しい予定を登録</h3>
+          <button class="close-modal" data-close="modal-add-event">✖</button>
+        </div>
+        <form id="form-add-event" class="rpg-form-stack">
+          <input type="text" id="event-title" class="rpg-input" placeholder="予定のタイトル（例：サッカー練習）" required />
+          <label class="checkbox-row">
+            <input type="checkbox" id="event-is-unscheduled" /> 時間未定として登録する
+          </label>
+          <div id="event-time-fields" class="form-inline">
+            <div>
+              <label>開始</label>
+              <input type="time" id="event-start-time" class="rpg-input" value="15:00" />
+            </div>
+            <div>
+              <label>終了</label>
+              <input type="time" id="event-end-time" class="rpg-input" value="16:30" />
+            </div>
+          </div>
+          <select id="event-member" class="rpg-select">
+            <option value="全員">家族全員</option>
+            <option value="child_1">たろう（兄）</option>
+            <option value="child_2">はなこ（妹）</option>
+            <option value="parent">パパ・ママ</option>
+          </select>
+          <button type="submit" class="rpg-btn primary">予定を保存</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ランダムボーナス＆討伐演出ポップアップ -->
+    <div id="fx-toast" class="fx-toast hidden"></div>
+
+    <!-- 下部ナビゲーションバー（中央クエストが大きくはみ出すデザイン／子供は親メニュー非表示） -->
+    <nav id="bottom-nav" class="bottom-nav hidden">
+      <button class="nav-item" data-target="screen-rewards">
+        <span class="nav-icon">🎁</span>
+        <span class="nav-label">ごほうび</span>
+      </button>
+
+      <!-- 中央メイン：大きく上部にはみ出すクエストボタン -->
+      <button class="nav-item nav-center-quest active" data-target="screen-quests">
+        <div class="quest-orb">
+          <span class="nav-icon">⚔️</span>
+        </div>
+        <span class="nav-label">クエスト</span>
+      </button>
+
+      <button class="nav-item" data-target="screen-schedule">
+        <span class="nav-icon">📅</span>
+        <span class="nav-label">よてい</span>
+      </button>
+
+      <!-- 親ロールのみ表示される管理メニュー -->
+      <button id="nav-admin-btn" class="nav-item hidden" data-target="screen-admin">
+        <span class="nav-icon">👑</span>
+        <span class="nav-label">かんり</span>
+      </button>
+    </nav>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
